@@ -14,6 +14,9 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write
+  attestations: write
+  artifact-metadata: write
 
 env:
   REGISTRY: ghcr.io
@@ -60,6 +63,13 @@ jobs:
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
 
+      - name: Generate image SBOM with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local-image:${{ github.sha }}
+          format: spdx-json
+          output: sbom.spdx.json
+
       - name: Log in to GitHub Container Registry
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
@@ -69,13 +79,38 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push image to GitHub Container Registry
+        id: push
         if: github.event_name != 'pull_request'
         env:
           IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
           LOCAL_IMAGE: local-image:${{ github.sha }}
         run: |
+          image_digest=""
           while IFS= read -r tag; do
             [ -n "$tag" ] || continue
             docker tag "$LOCAL_IMAGE" "$tag"
-            docker push "$tag"
+            push_output="$(docker push "$tag")"
+            printf '%s\n' "$push_output"
+            tag_digest="$(printf '%s\n' "$push_output" | sed -nE 's/.*digest: (sha256:[0-9a-f]{64}).*/\1/p' | tail -n 1)"
+            if [ -z "$tag_digest" ]; then
+              echo "Could not determine the pushed image digest for $tag" >&2
+              exit 1
+            fi
+            if [ -z "$image_digest" ]; then
+              image_digest="$tag_digest"
+            fi
           done <<< "$IMAGE_TAGS"
+          if [ -z "$image_digest" ]; then
+            echo "No image tags were generated" >&2
+            exit 1
+          fi
+          printf 'digest=%s\n' "$image_digest" >> "$GITHUB_OUTPUT"
+
+      - name: Attest image with SBOM
+        if: github.event_name != 'pull_request'
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          sbom-path: sbom.spdx.json
+          push-to-registry: true

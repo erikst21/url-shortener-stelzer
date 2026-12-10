@@ -1,4 +1,4 @@
-# Homework: Docker exercise
+# Homework: Docker exercise + Vulnerabilities & SBOM
 
 ## Steps:
 
@@ -17,5 +17,9 @@
 9. Update the runtime image's OS packages during the build so available
    security fixes, such as the reported `libc` updates, are included before
    Trivy scans the image.
+10. Generate an SPDX SBOM from the built image with Trivy.
+11. After pushing the image, use `actions/attest` to create a signed GitHub
+    SBOM attestation bound to the image's registry digest. Pull requests are
+    scanned and produce an SBOM, but are not pushed or attested.
 
 
