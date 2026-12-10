@@ -14,5 +14,8 @@
    between build and publish to scan OS and library vulnerabilities.
    `HIGH` or `CRITICAL` findings fail the workflow; pull requests are scanned
    but not published.
+9. Update the runtime image's OS packages during the build so available
+   security fixes, such as the reported `libc` updates, are included before
+   Trivy scans the image.
 
 

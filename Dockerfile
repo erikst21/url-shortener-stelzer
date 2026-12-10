@@ -14,6 +14,10 @@ RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
     --output /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY --from=build /app/publish .
