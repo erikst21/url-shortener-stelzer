@@ -1,11 +1,14 @@
+# syntax=docker/dockerfile:1
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY ["UrlShortener.csproj", "./"]
-RUN dotnet restore "UrlShortener.csproj"
+COPY ["global.json", "UrlShortener.csproj", "./"]
+RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
+    dotnet restore "UrlShortener.csproj"
 
 COPY . .
-RUN dotnet publish "UrlShortener.csproj" \
+RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
+    dotnet publish "UrlShortener.csproj" \
     --configuration Release \
     --no-restore \
     --output /app/publish

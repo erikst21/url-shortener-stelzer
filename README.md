@@ -6,7 +6,7 @@ A `GET /{code}` request redirects to the original URL and increments a click cou
 - Swagger UI at `/swagger`
 - PostgreSQL via EF Core (with a checked-in migration)
 - One entity, four link endpoints, one redirect endpoint
-- Two Dockerfiles: a naively written one and an optimized one
+- The original Dockerfile is retained as `Dockerfile.inital` for comparison
 
 ## Endpoints
 
@@ -40,3 +40,13 @@ url-shortener/
 
 Docker with Compose v2 (the `docker compose` command). To run the
 API outside Docker you need the .NET 10 SDK and a PostgreSQL 17 instance.
+
+## Docker image
+
+`docker compose build` uses `Dockerfile`. It requires BuildKit for the NuGet
+cache mounts. The build copies `global.json` before restore so SDK selection
+changes invalidate the restore layer, and caches downloaded NuGet packages
+across builds. The cache is mounted for both restore and publish because the
+publish step uses the restored packages. `.dockerignore` excludes documentation,
+Compose files, and other non-build inputs to reduce the build context and avoid
+unnecessary cache invalidation.

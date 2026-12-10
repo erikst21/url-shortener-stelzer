@@ -6,3 +6,9 @@
 **/obj
 .env
 *.user
+Dockerfile.inital
+README.md
+UrlShortener.http
+compose.yaml
+.env.example
+Properties
